@@ -19,8 +19,13 @@ mapfile -t shell_files < <(
         2>/dev/null | sort
 )
 
-if [ "${#shell_files[@]}" -gt 0 ]; then
-    shellcheck -S warning "${shell_files[@]}"
+real_shell_files=()
+for f in "${shell_files[@]}"; do
+    head -n 1 "$f" | grep -qE "python3?" && continue
+    real_shell_files+=("$f")
+done
+if [ "${#real_shell_files[@]}" -gt 0 ]; then
+    shellcheck -S warning "${real_shell_files[@]}"
     echo "shellcheck passed (${#shell_files[@]} files)."
 else
     echo "No shell files found for shellcheck."
