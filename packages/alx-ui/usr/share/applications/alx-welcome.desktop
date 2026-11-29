@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Welcome
+Comment=Algothix OS hardware summary and quick start
+Exec=alx-welcome-gui
+Icon=alx-apps
+Terminal=false
+Categories=Utility;

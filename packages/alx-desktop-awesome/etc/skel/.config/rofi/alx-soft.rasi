@@ -1,0 +1,67 @@
+/* Generated from theme/tokens.json — ALX Soft Rofi Launcher (Super+Space) */
+configuration {
+    modi: "drun,run,filebrowser";
+    show-icons: true;
+    icon-theme: "ALX-Soft";
+    font: "Inter 13";
+    display-drun: "Apps";
+    display-run: "Run";
+    display-filebrowser: "Files";
+}
+
+* {
+    bg: #1E2126;
+    bg-alt: #252A31;
+    fg: #ECEFF4;
+    fg-muted: #9AA4B2;
+    border-col: #2C323B;
+    accent: #3DDC97;
+    accent-fill: #1E4D3A;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 600px;
+    background-color: @bg;
+    border: 1px solid;
+    border-color: @border-col;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border: 1px solid;
+    border-color: @border-col;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 0 0 12px 0;
+    children: [prompt, entry];
+}
+
+prompt {
+    text-color: @accent;
+    margin: 0 10px 0 0;
+}
+
+listview {
+    lines: 7;
+    columns: 1;
+    spacing: 4px;
+}
+
+element {
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+
+element selected {
+    background-color: @accent-fill;
+    text-color: @fg;
+}
+
+element-icon {
+    size: 24px;
+    margin: 0 10px 0 0;
+}

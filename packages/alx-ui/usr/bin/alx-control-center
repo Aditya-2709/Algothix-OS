@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""ALX Control Center — On-demand GTK3 quick-settings popup opened from the top menu bar."""
+
+from __future__ import annotations
+
+import subprocess
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async  # noqa: E402
+from alx_ui import AlxCard, AlxSegmentedControl, AlxToggleRow, AlxWindow, current_theme_mode  # noqa: E402
+
+
+class ControlCenterWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("Control Center", width=340, height=400)
+        self.set_resizable(False)
+
+        # Theme quick toggle
+        theme_card = AlxCard(spacing=6)
+        theme_card.pack_start(Gtk.Label(label="Appearance", xalign=0), False, False, 0)
+        theme_card.pack_start(
+            AlxSegmentedControl(["dark", "light"], current_theme_mode(), on_change=lambda m: run_async(lambda: backends.theme_set(m))),
+            False,
+            False,
+            0,
+        )
+        self.content_area.pack_start(theme_card, False, False, 0)
+
+        # Volume & Brightness sliders
+        sliders = AlxCard(spacing=8)
+        sliders.pack_start(Gtk.Label(label="Volume", xalign=0), False, False, 0)
+        vol = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
+        vol.set_value(70)
+        vol.connect("value-changed", lambda sc: run_async(lambda: backends.audio_set_volume(int(sc.get_value()))))
+        sliders.pack_start(vol, False, False, 0)
+
+        cur_b = backends.brightness_get()
+        if cur_b is not None:
+            sliders.pack_start(Gtk.Label(label="Brightness", xalign=0), False, False, 0)
+            br = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 10, 100, 5)
+            br.set_value(cur_b)
+            br.connect("value-changed", lambda sc: run_async(lambda: backends.brightness_set(int(sc.get_value()))))
+            sliders.pack_start(br, False, False, 0)
+        self.content_area.pack_start(sliders, False, False, 0)
+
+        # Do Not Disturb toggle
+        try:
+            dnd_active = backends.dnd_get()
+        except AlxError:
+            dnd_active = False
+        dnd_row = AlxToggleRow("Do Not Disturb", active=dnd_active, on_toggle=lambda v: run_async(lambda: backends.dnd_set(v)))
+        self.content_area.pack_start(dnd_row, False, False, 0)
+
+        # Open full Settings
+        btn = Gtk.Button(label="All Settings")
+        btn.get_style_context().add_class("alx-btn-secondary")
+        btn.connect("clicked", lambda *_: (subprocess.Popen(["alx-settings"], shell=False), self.close()))
+        self.content_area.pack_end(btn, False, False, 0)
+
+
+def main() -> int:
+    win = ControlCenterWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

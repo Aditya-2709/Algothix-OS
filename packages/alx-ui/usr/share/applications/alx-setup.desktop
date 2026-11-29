@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Setup
+Comment=Install developer toolchains and optional profiles
+Exec=alx-setup-gui
+Icon=alx-setup
+Terminal=false
+Categories=System;Development;

@@ -1,0 +1,11 @@
+[Plymouth Theme]
+Name=ALX Soft
+Description=Minimal ASCII ALX + thin #3DDC97 progress bar boot splash (compositor-free)
+ModuleName=text
+
+[text]
+title=ALGOTHIX OS // ALX LITE
+black=0x0B0D10
+white=0xECEFF4
+brown=0x3DDC97
+blue=0x1E4D3A

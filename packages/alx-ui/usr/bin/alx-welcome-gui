@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""ALX Welcome — On-demand GTK3 first-boot window showing real profile, RAM, and disk."""
+
+from __future__ import annotations
+
+import subprocess
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+from alx_core import backends  # noqa: E402
+from alx_ui import AlxCard, AlxListRow, AlxSegmentedControl, AlxWindow, current_theme_mode  # noqa: E402
+
+
+class WelcomeWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("ALX Welcome", width=640, height=440)
+
+        info = backends.sysinfo_snapshot()
+
+        intro = AlxCard(spacing=6)
+        title = Gtk.Label(label="Algothix OS (ALX) Lite", xalign=0)
+        title.get_style_context().add_class("alx-mono")
+        intro.pack_start(title, False, False, 0)
+        intro.pack_start(
+            AlxListRow("Hostname", right_widget=Gtk.Label(label=str(info["hostname"]))),
+            False,
+            False,
+            0,
+        )
+        intro.pack_start(
+            AlxListRow("Hardware profile", right_widget=Gtk.Label(label=str(info["profile"]))),
+            False,
+            False,
+            0,
+        )
+        intro.pack_start(
+            AlxListRow(
+                "Memory",
+                right_widget=Gtk.Label(label=f"{info['ram_available_mb']} MB free / {info['ram_total_mb']} MB total"),
+            ),
+            False,
+            False,
+            0,
+        )
+        intro.pack_start(
+            AlxListRow(
+                "Disk (/)",
+                right_widget=Gtk.Label(label=f"{info['disk_free_gb']} GB free / {info['disk_total_gb']} GB total"),
+            ),
+            False,
+            False,
+            0,
+        )
+        self.content_area.pack_start(intro, False, False, 0)
+
+        theme_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        theme_row.pack_start(Gtk.Label(label="Appearance", xalign=0), True, True, 0)
+        seg = AlxSegmentedControl(
+            ["dark", "light"],
+            current_theme_mode(),
+            on_change=lambda mode: backends.theme_set(mode),
+        )
+        theme_row.pack_end(seg, False, False, 0)
+        self.content_area.pack_start(theme_row, False, False, 0)
+
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        for label, cmd in (
+            ("ALX Doctor", ["alx-doctor-gui"]),
+            ("ALX Setup", ["alx-setup-gui"]),
+            ("ALX Link", ["alx-link-gui"]),
+            ("Updates", ["alx-updates-gui"]),
+        ):
+            btn = Gtk.Button(label=label)
+            btn.get_style_context().add_class("alx-btn-secondary")
+            btn.connect("clicked", lambda _b, argv=cmd: subprocess.Popen(argv, shell=False))
+            actions.pack_start(btn, True, True, 0)
+        self.content_area.pack_end(actions, False, False, 0)
+
+
+def main() -> int:
+    win = WelcomeWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

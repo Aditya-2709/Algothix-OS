@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Control Center
+Comment=Quick controls for theme, volume, brightness, and Do Not Disturb
+Exec=alx-control-center
+Icon=alx-settings
+Terminal=false
+Categories=Settings;Utility;
+NoDisplay=true

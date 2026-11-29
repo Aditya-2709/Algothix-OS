@@ -1,0 +1,5 @@
+alx-core (2.0.0) trixie; urgency=medium
+
+  * Initial CHANGE-004 headless Python backend layer and Polkit policy.
+
+ -- Algothix OS Maintainers <maintainers@algothix.org>  Sun, 29 Nov 2026 16:30:00 +0530

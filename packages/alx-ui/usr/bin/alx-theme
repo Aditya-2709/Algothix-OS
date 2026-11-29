@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ALX Soft dark/light theme switcher (no resident daemon)
+# Usage: alx-theme get | alx-theme set <dark|light>
+
+USER_CFG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/alx"
+USER_THEME_FILE="${USER_CFG_DIR}/theme"
+SYS_THEME_FILE="/etc/alx/theme"
+GTK3_SETTINGS="${XDG_CONFIG_HOME:-${HOME}/.config}/gtk-3.0/settings.ini"
+
+get_mode() {
+    if [ -r "${USER_THEME_FILE}" ]; then
+        tr -d '[:space:]' < "${USER_THEME_FILE}"
+    elif [ -r "${SYS_THEME_FILE}" ]; then
+        tr -d '[:space:]' < "${SYS_THEME_FILE}"
+    else
+        echo "dark"
+    fi
+}
+
+set_mode() {
+    local mode="$1"
+    if [ "${mode}" != "dark" ] && [ "${mode}" != "light" ] && [ "${mode}" != "high-contrast" ]; then
+        echo "alx-theme: mode must be 'dark' or 'light'" >&2
+        exit 2
+    fi
+    mkdir -p "${USER_CFG_DIR}" "$(dirname "${GTK3_SETTINGS}")"
+    printf '%s\n' "${mode}" > "${USER_THEME_FILE}"
+
+    local prefer_dark="1"
+    local wall="/usr/share/backgrounds/alx-soft/alx-soft-dark-1366x768.png"
+    if [ "${mode}" = "light" ]; then
+        prefer_dark="0"
+        wall="/usr/share/backgrounds/alx-soft/alx-soft-light-1366x768.png"
+    fi
+
+    cat > "${GTK3_SETTINGS}" <<EOF
+[Settings]
+gtk-application-prefer-dark-theme=${prefer_dark}
+gtk-icon-theme-name=ALX-Soft
+gtk-font-name=Inter 10
+EOF
+
+    if command -v xfconf-query >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+        xfconf-query -c xsettings -p /Net/IconThemeName -s "ALX-Soft" 2>/dev/null || true
+        if [ -f "${wall}" ]; then
+            xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/workspace0/last-image -s "${wall}" 2>/dev/null || true
+        fi
+    fi
+
+    if command -v dunstctl >/dev/null 2>&1; then
+        dunstctl reload 2>/dev/null || true
+    fi
+    echo "${mode}"
+}
+
+case "${1:-get}" in
+    get)
+        get_mode
+        ;;
+    set)
+        set_mode "${2:-}"
+        ;;
+    -h|--help)
+        echo "Usage: alx-theme <get|set dark|set light>"
+        ;;
+    *)
+        echo "alx-theme: unknown command '$1'" >&2
+        exit 2
+        ;;
+esac

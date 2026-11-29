@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Doctor
+Comment=System health and performance diagnostics
+Exec=alx-doctor-gui
+Icon=alx-doctor
+Terminal=false
+Categories=System;Utility;

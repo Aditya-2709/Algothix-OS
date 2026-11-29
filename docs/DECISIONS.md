@@ -70,3 +70,10 @@ This file records architectural choices, defaults chosen from the PRD, and any d
   - **Preinstalling on ALX Lite ISO:** Violates the 450 MB idle RAM / 1.5–2.0 GB ISO budgets and pulls WebKitGTK + bundled Node.js v24 (~180–260 MB disk, 220–550 MB active RAM) onto 2 GB laptops that cannot comfortably run it.
   - **Local LLMs (Ollama / llama.cpp):** Unusable on Core 2 / Celeron N3350 with 2–4 GB RAM and no discrete GPU; would immediately exhaust RAM and trigger `earlyoom`.
   - **Wayland build:** ALX Lite is X11-only (`SDDM` + `Awesome WM` without a compositor); Wayland portals and compositors are out of scope.
+
+## DEC-015: CHANGE-004 ALX Soft v2.0 UI Architecture & Rejected Alternatives
+- **Decision:** Implement real OS interfaces using GTK3 + Python 3 (`alx-ui`, `alx-core`), `tint2` dock (compositor-safe on `alx-profile-low`), `rofi`, `dunst`, and Qt6 QML for SDDM (`alx-soft`) only, all driven from `theme/tokens.json` with offline Inter (400/600) + JetBrains Mono fonts and original 1.5px `ALX-Soft` SVG icons. Light-mode `on-accent` uses `#252525` (4.52:1 WCAG AA pass vs. `#FFFFFF` 3.39:1 fail on `#0F9F6A`).
+- **Rejected Alternatives:**
+  - **Shipping Stitch HTML / embedded web UI / Electron / Tauri for OS UI:** Requires heavy WebKitGTK/Chromium runtimes (150–400 MB+ RAM per window), violates the 450 MB idle RAM budget on 2–3 GB hardware, and Stitch HTML relies on Tailwind CDN + Google Fonts.
+  - **Resident UI background daemon:** Adds permanent idle RAM overhead; all ALX GUI apps start on demand and exit when closed, reusing existing systemd timers and status files (`/var/lib/alx/updates-available`).
+  - **Plank as default dock on `alx-profile-low`:** Requires X11 compositing to avoid black corner artifacts; `tint2` renders cleanly with compositor OFF at ~6–10 MB RAM.

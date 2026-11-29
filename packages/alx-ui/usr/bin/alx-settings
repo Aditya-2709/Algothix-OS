@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""ALX Settings — On-demand GTK3 system settings (8 panes) using alx-ui and alx-core."""
+
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async  # noqa: E402
+from alx_ui import (  # noqa: E402
+    AlxCard,
+    AlxErrorBanner,
+    AlxListRow,
+    AlxSegmentedControl,
+    AlxSidebar,
+    AlxStatusChip,
+    AlxToggleRow,
+    AlxWindow,
+    current_theme_mode,
+)
+
+PANES = [
+    "Appearance",
+    "Display",
+    "Network",
+    "Users",
+    "Power",
+    "Performance",
+    "Updates",
+    "About",
+]
+
+
+class SettingsWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("ALX Settings", width=860, height=560)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        self.sidebar = AlxSidebar(PANES, on_select=self._select_pane)
+        body.pack_start(self.sidebar, False, False, 0)
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.error_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        right.pack_start(self.error_box, False, False, 0)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.NONE)
+        right.pack_start(self.stack, True, True, 0)
+        body.pack_start(right, True, True, 0)
+        self.content_area.pack_start(body, True, True, 0)
+
+        self._build_panes()
+        self.sidebar.select_row(self.sidebar.get_row_at_index(0))
+
+    def _show_error(self, err: Exception) -> bool:
+        for child in self.error_box.get_children():
+            self.error_box.remove(child)
+        msg = err.message if isinstance(err, AlxError) else str(err)
+        details = err.details if isinstance(err, AlxError) else ""
+        self.error_box.pack_start(AlxErrorBanner(msg, details), False, False, 0)
+        self.error_box.show_all()
+        return False
+
+    def _select_pane(self, name: str) -> None:
+        self.stack.set_visible_child_name(name)
+
+    def _build_panes(self) -> None:
+        # 1. Appearance
+        app_card = AlxCard(spacing=10)
+        app_card.pack_start(Gtk.Label(label="Appearance (ALX Soft v2.0)", xalign=0), False, False, 0)
+        seg = AlxSegmentedControl(
+            ["dark", "light", "high-contrast"],
+            current_theme_mode(),
+            on_change=lambda m: run_async(lambda: backends.theme_set(m), on_error=lambda e: GLib.idle_add(self._show_error, e)),
+        )
+        app_card.pack_start(AlxListRow("Theme mode", right_widget=seg), False, False, 0)
+        self.stack.add_named(app_card, "Appearance")
+
+        # 2. Display
+        disp_card = AlxCard(spacing=8)
+        disp_card.pack_start(Gtk.Label(label="Connected Displays (xrandr)", xalign=0), False, False, 0)
+        try:
+            outputs = backends.display_list()
+        except AlxError:
+            outputs = []
+        if outputs:
+            for out in outputs:
+                disp_card.pack_start(AlxListRow(out), False, False, 0)
+        else:
+            disp_card.pack_start(Gtk.Label(label="No xrandr display outputs detected.", xalign=0), False, False, 0)
+        self.stack.add_named(disp_card, "Display")
+
+        # 3. Network
+        net_card = AlxCard(spacing=8)
+        net_card.pack_start(Gtk.Label(label="Network Devices (NetworkManager)", xalign=0), False, False, 0)
+        try:
+            devs = backends.network_status()
+        except AlxError:
+            devs = []
+        if devs:
+            for d in devs:
+                chip = AlxStatusChip("OK" if d["state"] == "connected" else "WARN")
+                net_card.pack_start(AlxListRow(f"{d['device']} ({d['type']}) — {d['connection'] or d['state']}", right_widget=chip), False, False, 0)
+        else:
+            net_card.pack_start(Gtk.Label(label="NetworkManager unavailable or offline.", xalign=0), False, False, 0)
+        self.stack.add_named(net_card, "Network")
+
+        # 4. Users
+        usr_card = AlxCard(spacing=10)
+        usr_card.pack_start(Gtk.Label(label="User Accounts (Polkit / alx-adduser)", xalign=0), False, False, 0)
+        u_entry = Gtk.Entry()
+        u_entry.set_placeholder_text("New lowercase username")
+        add_btn = Gtk.Button(label="Create isolated user")
+        add_btn.get_style_context().add_class("alx-btn-primary")
+        add_btn.connect(
+            "clicked",
+            lambda *_: run_async(
+                lambda: backends.users_add(u_entry.get_text().strip()),
+                on_error=lambda e: GLib.idle_add(self._show_error, e),
+            ),
+        )
+        usr_card.pack_start(u_entry, False, False, 0)
+        usr_card.pack_start(add_btn, False, False, 0)
+        self.stack.add_named(usr_card, "Users")
+
+        # 5. Power
+        pwr_card = AlxCard(spacing=8)
+        pwr_card.pack_start(Gtk.Label(label="Power Actions (systemd-logind)", xalign=0), False, False, 0)
+        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        for label, act in (("Sleep", "suspend"), ("Restart", "reboot"), ("Shut down", "poweroff")):
+            b = Gtk.Button(label=label)
+            b.get_style_context().add_class("alx-btn-secondary")
+            b.connect("clicked", lambda _b, a=act: run_async(lambda: backends.power_action(a), on_error=lambda e: GLib.idle_add(self._show_error, e)))
+            btn_row.pack_start(b, True, True, 0)
+        pwr_card.pack_start(btn_row, False, False, 0)
+        self.stack.add_named(pwr_card, "Power")
+
+        # 6. Performance
+        perf_card = AlxCard(spacing=10)
+        cur_prof = backends.tune_current_profile()
+        perf_card.pack_start(AlxListRow("Active hardware profile", right_widget=Gtk.Label(label=cur_prof)), False, False, 0)
+        pseg = AlxSegmentedControl(
+            ["alx-profile-low", "alx-profile-mid"],
+            cur_prof if cur_prof in ("alx-profile-low", "alx-profile-mid") else "alx-profile-low",
+            on_change=lambda p: run_async(lambda: backends.tune_set_profile(p), on_error=lambda e: GLib.idle_add(self._show_error, e)),
+        )
+        perf_card.pack_start(AlxListRow("Switch profile (Polkit)", right_widget=pseg), False, False, 0)
+        self.stack.add_named(perf_card, "Performance")
+
+        # 7. Updates
+        upd_card = AlxCard(spacing=8)
+        st = backends.update_status()
+        upd_card.pack_start(AlxListRow("Pending updates", right_widget=Gtk.Label(label=str(st["available"]))), False, False, 0)
+        apply_btn = Gtk.Button(label="Apply updates (Polkit)")
+        apply_btn.get_style_context().add_class("alx-btn-primary")
+        apply_btn.connect("clicked", lambda *_: run_async(backends.update_apply, on_error=lambda e: GLib.idle_add(self._show_error, e)))
+        upd_card.pack_start(apply_btn, False, False, 0)
+        self.stack.add_named(upd_card, "Updates")
+
+        # 8. About
+        about_card = AlxCard(spacing=6)
+        info = backends.sysinfo_snapshot()
+        about_card.pack_start(AlxListRow("OS", right_widget=Gtk.Label(label="Algothix OS (ALX) Lite")), False, False, 0)
+        about_card.pack_start(AlxListRow("Hostname", right_widget=Gtk.Label(label=str(info["hostname"]))), False, False, 0)
+        about_card.pack_start(AlxListRow("Profile", right_widget=Gtk.Label(label=str(info["profile"]))), False, False, 0)
+        about_card.pack_start(AlxListRow("RAM", right_widget=Gtk.Label(label=f"{info['ram_available_mb']} / {info['ram_total_mb']} MB")), False, False, 0)
+        about_card.pack_start(AlxListRow("Disk (/)", right_widget=Gtk.Label(label=f"{info['disk_free_gb']} / {info['disk_total_gb']} GB")), False, False, 0)
+        self.stack.add_named(about_card, "About")
+
+
+def main() -> int:
+    win = SettingsWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

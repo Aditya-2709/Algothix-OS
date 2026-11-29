@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ALX Soft lock screen launcher using static pre-blurred wallpaper (no live blur).
+MODE="$(alx-theme get 2>/dev/null || echo dark)"
+WALL="/usr/share/backgrounds/alx-soft/alx-soft-login-${MODE}-1366x768.png"
+
+if command -v light-locker-command >/dev/null 2>&1; then
+    exec light-locker-command -l
+elif command -v xfce4-screensaver-command >/dev/null 2>&1; then
+    exec xfce4-screensaver-command -l
+elif command -v i3lock >/dev/null 2>&1 && [ -f "${WALL}" ]; then
+    exec i3lock -i "${WALL}" -n
+else
+    exec loginctl lock-session
+fi

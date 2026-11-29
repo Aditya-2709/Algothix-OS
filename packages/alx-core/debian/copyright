@@ -1,0 +1,6 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: alx-core
+Files: *
+Copyright: 2026 Algothix OS Maintainers
+License: GPL-3.0+
+ On Debian systems, see /usr/share/common-licenses/GPL-3.

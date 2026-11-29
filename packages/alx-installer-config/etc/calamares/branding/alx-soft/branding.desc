@@ -1,0 +1,33 @@
+---
+componentName: alx-soft
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 960px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         Algothix OS (ALX) Lite
+    shortProductName:    ALX Lite
+    version:             2.0
+    shortVersion:        2.0
+    versionedName:       Algothix OS (ALX) Lite 2.0
+    shortVersionedName:  ALX Lite 2.0
+    bootloaderEntryName: Algothix OS
+
+images:
+    productLogo:         "/usr/share/alx/logo.svg"
+    productIcon:         "/usr/share/alx/logo.svg"
+    productWelcome:      "/usr/share/backgrounds/alx-soft/alx-soft-dark-1366x768.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+stylesheet:              "stylesheet.qss"
+
+style:
+   sidebarBackground:    "#181B20"
+   sidebarText:          "#9AA4B2"
+   sidebarTextSelect:    "#ECEFF4"
+   sidebarTextHighlight: "#1E4D3A"

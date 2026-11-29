@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Lightweight status bar helper for XFCE GenMon / Awesome wibar (poll >= 5s).
+# Outputs real ALX Link state and pending updates count — zero fake data.
+
+LINK_STATE="LINK off"
+if command -v alx-link >/dev/null 2>&1; then
+    if out="$(alx-link status --json 2>/dev/null)"; then
+        if printf '%s' "${out}" | grep -q '"online"[[:space:]]*:[[:space:]]*true'; then
+            LINK_STATE="LINK on"
+        fi
+    fi
+fi
+
+UPDATES_FILE="${ALX_UPDATES_FILE:-/var/lib/alx/updates-available}"
+UPD_COUNT=0
+if [ -r "${UPDATES_FILE}" ]; then
+    UPD_COUNT="$(grep -c '[^[:space:]]' "${UPDATES_FILE}" 2>/dev/null || true)"
+fi
+
+if [ "${UPD_COUNT}" -gt 0 ]; then
+    printf '%s | UPD %s\n' "${LINK_STATE}" "${UPD_COUNT}"
+else
+    printf '%s | UPD 0\n' "${LINK_STATE}"
+fi

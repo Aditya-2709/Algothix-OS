@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""ALX Setup — On-demand GTK3 developer profile & optional tool installer wrapping `alx-setup`."""
+
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async  # noqa: E402
+from alx_ui import AlxCard, AlxErrorBanner, AlxProgressBar, AlxStatusChip, AlxWindow  # noqa: E402
+
+
+class SetupWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("ALX Setup", width=780, height=560)
+
+        self.hw_profile = backends.tune_current_profile()
+        hdr = Gtk.Label(label=f"Hardware profile: {self.hw_profile}  ·  Privileged installs use Polkit", xalign=0)
+        hdr.get_style_context().add_class("alx-mono")
+        self.content_area.pack_start(hdr, False, False, 0)
+
+        self.error_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.content_area.pack_start(self.error_box, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        scroll.add(self.list_box)
+        self.content_area.pack_start(scroll, True, True, 0)
+
+        self.progress = AlxProgressBar(0.0)
+        self.content_area.pack_start(self.progress, False, False, 0)
+
+        self.log_exp = Gtk.Expander(label="Operation output")
+        self.log_label = Gtk.Label(label="Ready.", xalign=0)
+        self.log_label.set_selectable(True)
+        self.log_label.get_style_context().add_class("alx-mono")
+        self.log_exp.add(self.log_label)
+        self.content_area.pack_start(self.log_exp, False, False, 0)
+
+        self.load_profiles()
+
+    def _clear(self, box: Gtk.Container) -> None:
+        for child in box.get_children():
+            box.remove(child)
+
+    def load_profiles(self) -> None:
+        self._clear(self.error_box)
+        run_async(
+            backends.setup_list_json,
+            on_done=lambda items: GLib.idle_add(self._render_profiles, items),
+            on_error=lambda err: GLib.idle_add(self._show_error, err),
+        )
+
+    def _show_error(self, err: Exception) -> bool:
+        self.progress.set_fraction(0.0)
+        msg = err.message if isinstance(err, AlxError) else str(err)
+        details = err.details if isinstance(err, AlxError) else ""
+        self._clear(self.error_box)
+        self.error_box.pack_start(AlxErrorBanner(msg, details), False, False, 0)
+        self.error_box.show_all()
+        return False
+
+    def _render_profiles(self, items: list[dict]) -> bool:
+        self._clear(self.list_box)
+        for item in items:
+            name = str(item.get("name", ""))
+            disk = str(item.get("disk", ""))
+            ram = str(item.get("ram", ""))
+            summary = str(item.get("summary", ""))
+
+            card = AlxCard(spacing=6)
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            title = Gtk.Label(label=name, xalign=0)
+            title.get_style_context().add_class("alx-mono")
+            meta = Gtk.Label(label=f"Disk {disk} · RAM {ram}", xalign=0)
+            meta.get_style_context().add_class("alx-mono")
+            top.pack_start(title, False, False, 0)
+            if item.get("optional"):
+                top.pack_start(AlxStatusChip("WARN"), False, False, 0)
+            top.pack_end(meta, False, False, 0)
+            card.pack_start(top, False, False, 0)
+
+            card.pack_start(Gtk.Label(label=summary, xalign=0), False, False, 0)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            dry_btn = Gtk.Button(label="Dry run")
+            dry_btn.get_style_context().add_class("alx-btn-secondary")
+            dry_btn.connect("clicked", lambda _b, n=name: self._run_dry(n))
+
+            inst_btn = Gtk.Button(label="Install")
+            inst_btn.get_style_context().add_class("alx-btn-primary")
+            inst_btn.connect("clicked", lambda _b, n=name: self._run_install(n))
+
+            actions.pack_end(inst_btn, False, False, 0)
+            actions.pack_end(dry_btn, False, False, 0)
+            card.pack_start(actions, False, False, 0)
+            self.list_box.pack_start(card, False, False, 0)
+
+        self.list_box.show_all()
+        return False
+
+    def _run_dry(self, profile: str) -> None:
+        self._clear(self.error_box)
+        self.progress.set_fraction(0.4)
+        self.log_label.set_text(f"Running alx-setup {profile} --dry-run...")
+        self.log_exp.set_expanded(True)
+        run_async(
+            lambda: backends.setup_dry_run(profile),
+            on_done=lambda out: GLib.idle_add(self._finish_op, out),
+            on_error=lambda err: GLib.idle_add(self._show_error, err),
+        )
+
+    def _run_install(self, profile: str) -> None:
+        self._clear(self.error_box)
+        self.progress.set_fraction(0.5)
+        self.log_label.set_text(f"Requesting Polkit authorization to install {profile}...")
+        self.log_exp.set_expanded(True)
+        run_async(
+            lambda: backends.setup_apply(profile),
+            on_done=lambda out: GLib.idle_add(self._finish_op, out),
+            on_error=lambda err: GLib.idle_add(self._show_error, err),
+        )
+
+    def _finish_op(self, output: str) -> bool:
+        self.progress.set_fraction(1.0)
+        self.log_label.set_text(output.strip() or "Completed.")
+        return False
+
+
+def main() -> int:
+    win = SetupWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

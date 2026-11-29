@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Updates
+Comment=Check and apply Algothix OS updates
+Exec=alx-updates-gui
+Icon=alx-updates
+Terminal=false
+Categories=System;

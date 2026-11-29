@@ -1,0 +1,14 @@
+Source: alx-core
+Section: python
+Priority: optional
+Maintainer: Algothix OS Maintainers <maintainers@algothix.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: alx-core
+Architecture: all
+Depends: ${misc:Depends}, python3, polkitd | policykit-1
+Description: Headless Python backend access layer for Algothix OS (ALX) Lite UIs
+ Provides safe subprocess argument-list wrappers, JSON parsing, worker threads,
+ and Polkit (pkexec) elevation policies for Algothix OS graphical applications.

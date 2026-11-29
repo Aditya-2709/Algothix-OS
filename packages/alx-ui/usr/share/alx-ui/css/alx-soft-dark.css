@@ -1,0 +1,178 @@
+/* Generated from theme/tokens.json — DO NOT EDIT DIRECTLY (mode: dark) */
+@define-color alx_desktop #0B0D10;
+@define-color alx_menubar #16191D;
+@define-color alx_window #1E2126;
+@define-color alx_sidebar #181B20;
+@define-color alx_card #252A31;
+@define-color alx_card_hover #2C323B;
+@define-color alx_border #2C323B;
+@define-color alx_text #ECEFF4;
+@define-color alx_text_secondary #9AA4B2;
+@define-color alx_text_faint #667085;
+@define-color alx_accent #3DDC97;
+@define-color alx_accent_hover #5BE8AB;
+@define-color alx_accent_fill #1E4D3A;
+@define-color alx_on_accent #06130D;
+@define-color alx_info #6AA9FF;
+@define-color alx_warning #F5B94C;
+@define-color alx_danger #F26B6B;
+
+window, .alx-window {
+    background-color: @alx_window;
+    color: @alx_text;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+}
+
+.alx-titlebar {
+    min-height: 32px;
+    background-color: @alx_menubar;
+    border-bottom: 1px solid @alx_border;
+    padding: 0 12px;
+}
+
+.alx-titlebar-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: @alx_text;
+}
+
+button.alx-traffic {
+    min-width: 12px;
+    min-height: 12px;
+    padding: 0;
+    margin: 0 4px;
+    border-radius: 9999px;
+    border: none;
+    box-shadow: none;
+}
+button.alx-traffic-close { background-color: #FF5F57; }
+button.alx-traffic-minimize { background-color: #FEBC2E; }
+button.alx-traffic-maximize { background-color: #28C840; }
+
+.alx-sidebar {
+    min-width: 200px;
+    background-color: @alx_sidebar;
+    border-right: 1px solid @alx_border;
+    padding: 8px;
+}
+
+.alx-sidebar-row {
+    min-height: 32px;
+    border-radius: 8px;
+    padding: 0 12px;
+    color: @alx_text_secondary;
+}
+.alx-sidebar-row:selected, .alx-sidebar-row.active {
+    background-color: @alx_accent_fill;
+    color: @alx_text;
+    font-weight: 600;
+}
+
+.alx-card {
+    background-color: @alx_card;
+    border: 1px solid @alx_border;
+    border-radius: 12px;
+    padding: 16px;
+}
+.alx-card:hover {
+    background-color: @alx_card_hover;
+}
+
+.alx-list-row {
+    min-height: 36px;
+    padding: 8px 12px;
+    border-bottom: 1px solid @alx_border;
+}
+
+button.alx-btn-primary {
+    background-color: @alx_accent;
+    color: @alx_on_accent;
+    border-radius: 8px;
+    border: none;
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: 13px;
+}
+button.alx-btn-primary:hover {
+    background-color: @alx_accent_hover;
+}
+
+button.alx-btn-secondary {
+    background-color: @alx_card;
+    color: @alx_text;
+    border: 1px solid @alx_border;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.alx-segmented {
+    background-color: @alx_sidebar;
+    border: 1px solid @alx_border;
+    border-radius: 8px;
+    padding: 2px;
+}
+.alx-segmented button {
+    background: transparent;
+    color: @alx_text_secondary;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-weight: 600;
+    font-size: 13px;
+}
+.alx-segmented button.active {
+    background-color: @alx_accent;
+    color: @alx_on_accent;
+}
+
+.alx-chip {
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+}
+.alx-chip-ok {
+    background-color: @alx_accent_fill;
+    color: @alx_accent;
+}
+.alx-chip-warn {
+    background-color: alpha(@alx_warning, 0.18);
+    color: @alx_warning;
+}
+.alx-chip-fail {
+    background-color: alpha(@alx_danger, 0.18);
+    color: @alx_danger;
+}
+
+.alx-mono {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+}
+
+progressbar trough {
+    min-height: 6px;
+    border-radius: 9999px;
+    background-color: @alx_border;
+}
+progressbar progress {
+    min-height: 6px;
+    border-radius: 9999px;
+    background-color: @alx_accent;
+}
+
+switch {
+    border-radius: 9999px;
+    background-color: @alx_border;
+}
+*:focus {
+    outline: 2px solid @alx_accent;
+    outline-offset: 2px;
+}
+
+switch:checked {
+    background-color: @alx_accent;
+}

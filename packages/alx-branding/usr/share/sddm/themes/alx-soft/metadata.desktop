@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=ALX Soft
+Description=Algothix OS (ALX) Lite v2.0 soft login theme (pre-blurred wallpaper, zero live blur, software QML safe)
+Author=Algothix OS Maintainers
+License=GPL-3.0+
+Type=sddm-theme
+Version=2.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=alx-soft
+Theme-API=2.0
+QtVersion=6

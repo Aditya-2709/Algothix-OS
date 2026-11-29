@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""ALX Link — On-demand GTK3 peer workspace GUI wrapping `alx-link status --json`."""
+
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async  # noqa: E402
+from alx_ui import AlxCard, AlxErrorBanner, AlxListRow, AlxStatusChip, AlxWindow  # noqa: E402
+
+
+class LinkWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("ALX Link", width=700, height=480)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.host_label = Gtk.Label(label="Checking ALX Link status...", xalign=0)
+        self.host_label.get_style_context().add_class("alx-mono")
+        refresh_btn = Gtk.Button(label="Refresh")
+        refresh_btn.get_style_context().add_class("alx-btn-secondary")
+        refresh_btn.connect("clicked", lambda *_: self.refresh())
+        top.pack_start(self.host_label, True, True, 0)
+        top.pack_end(refresh_btn, False, False, 0)
+        self.content_area.pack_start(top, False, False, 0)
+
+        self.error_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.content_area.pack_start(self.error_box, False, False, 0)
+
+        self.peers_card = AlxCard(spacing=6)
+        self.content_area.pack_start(self.peers_card, True, True, 0)
+
+        self.refresh()
+
+    def _clear(self, box: Gtk.Container) -> None:
+        for child in box.get_children():
+            box.remove(child)
+
+    def refresh(self) -> None:
+        self._clear(self.error_box)
+        run_async(
+            backends.link_status,
+            on_done=lambda data: GLib.idle_add(self._render_status, data),
+            on_error=lambda err: GLib.idle_add(self._render_error, err),
+        )
+
+    def _render_error(self, err: Exception) -> bool:
+        self.host_label.set_text("ALX Link status unavailable")
+        msg = err.message if isinstance(err, AlxError) else str(err)
+        details = err.details if isinstance(err, AlxError) else ""
+        self.error_box.pack_start(AlxErrorBanner(msg, details), False, False, 0)
+        self.error_box.show_all()
+        return False
+
+    def _render_status(self, data: dict) -> bool:
+        self._clear(self.peers_card)
+        backend = str(data.get("backend", "unknown"))
+        online = bool(data.get("online", False))
+        self.host_label.set_text(f"Backend: {backend}  ·  Online: {'yes' if online else 'no'}")
+
+        peers = data.get("peers", [])
+        if not peers:
+            self.peers_card.pack_start(
+                Gtk.Label(label="No paired peers. Run 'alx-link pair --listen' in a terminal to pair a laptop.", xalign=0),
+                False,
+                False,
+                0,
+            )
+        else:
+            for peer in peers:
+                pname = str(peer.get("name", "peer")) if isinstance(peer, dict) else str(peer)
+                pstate = "OK" if (isinstance(peer, dict) and peer.get("online")) else "WARN"
+                self.peers_card.pack_start(AlxListRow(pname, right_widget=AlxStatusChip(pstate)), False, False, 0)
+        self.peers_card.show_all()
+        return False
+
+
+def main() -> int:
+    win = LinkWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

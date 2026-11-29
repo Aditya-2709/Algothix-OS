@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Link
+Comment=Cross-device Tailscale/WireGuard workspace
+Exec=alx-link-gui
+Icon=alx-link
+Terminal=false
+Categories=Network;Utility;

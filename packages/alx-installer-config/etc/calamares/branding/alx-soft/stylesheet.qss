@@ -1,0 +1,45 @@
+/* ALX Soft v2.0 Calamares QSS — flat surfaces, 1px borders, zero live blur */
+QWidget {
+    background-color: #1E2126;
+    color: #ECEFF4;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+}
+
+#sidebarApp, #sidebarMenuApp {
+    background-color: #181B20;
+    border-right: 1px solid #2C323B;
+    min-width: 240px;
+}
+
+QPushButton {
+    background-color: #252A31;
+    color: #ECEFF4;
+    border: 1px solid #2C323B;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: 600;
+}
+
+QPushButton:focus {
+    border: 2px solid #3DDC97;
+}
+
+QPushButton#view-button-next, QPushButton#view-button-install {
+    background-color: #3DDC97;
+    color: #06130D;
+    border: none;
+}
+
+QProgressBar {
+    background-color: #2C323B;
+    border: none;
+    border-radius: 4px;
+    max-height: 8px;
+    text-align: center;
+}
+
+QProgressBar::chunk {
+    background-color: #3DDC97;
+    border-radius: 4px;
+}

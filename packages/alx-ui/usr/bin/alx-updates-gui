@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""ALX Updates — On-demand GTK3 updates viewer & Polkit updater wrapping `alx-update`."""
+
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async  # noqa: E402
+from alx_ui import AlxCard, AlxErrorBanner, AlxListRow, AlxProgressBar, AlxStatusChip, AlxWindow  # noqa: E402
+
+
+class UpdatesWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("ALX Updates", width=700, height=480)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.status_label = Gtk.Label(label="Checking pending updates...", xalign=0)
+        self.status_label.get_style_context().add_class("alx-mono")
+        self.apply_btn = Gtk.Button(label="Apply updates")
+        self.apply_btn.get_style_context().add_class("alx-btn-primary")
+        self.apply_btn.connect("clicked", lambda *_: self.apply_updates())
+        top.pack_start(self.status_label, True, True, 0)
+        top.pack_end(self.apply_btn, False, False, 0)
+        self.content_area.pack_start(top, False, False, 0)
+
+        self.error_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.content_area.pack_start(self.error_box, False, False, 0)
+
+        self.pkg_card = AlxCard(spacing=4)
+        self.content_area.pack_start(self.pkg_card, True, True, 0)
+
+        self.progress = AlxProgressBar(0.0)
+        self.content_area.pack_start(self.progress, False, False, 0)
+
+        self.refresh()
+
+    def _clear(self, box: Gtk.Container) -> None:
+        for child in box.get_children():
+            box.remove(child)
+
+    def refresh(self) -> None:
+        self._clear(self.pkg_card)
+        st = backends.update_status()
+        count = int(st.get("available", 0))
+        pkgs = st.get("packages", [])
+        if count == 0:
+            self.status_label.set_text("System up to date (0 pending updates)")
+            self.pkg_card.pack_start(
+                AlxListRow("No pending packages in /var/lib/alx/updates-available", right_widget=AlxStatusChip("OK")),
+                False,
+                False,
+                0,
+            )
+            self.apply_btn.set_sensitive(False)
+        else:
+            self.status_label.set_text(f"{count} update(s) available")
+            self.apply_btn.set_sensitive(True)
+            for pkg in pkgs:
+                self.pkg_card.pack_start(AlxListRow(str(pkg), right_widget=AlxStatusChip("WARN")), False, False, 0)
+        self.pkg_card.show_all()
+
+    def apply_updates(self) -> None:
+        self._clear(self.error_box)
+        self.apply_btn.set_sensitive(False)
+        self.progress.set_fraction(0.5)
+        self.status_label.set_text("Applying updates via Polkit...")
+        run_async(
+            backends.update_apply,
+            on_done=lambda _out: GLib.idle_add(self._on_applied),
+            on_error=lambda err: GLib.idle_add(self._on_error, err),
+        )
+
+    def _on_applied(self) -> bool:
+        self.progress.set_fraction(1.0)
+        self.refresh()
+        return False
+
+    def _on_error(self, err: Exception) -> bool:
+        self.progress.set_fraction(0.0)
+        self.apply_btn.set_sensitive(True)
+        msg = err.message if isinstance(err, AlxError) else str(err)
+        details = err.details if isinstance(err, AlxError) else ""
+        self.error_box.pack_start(AlxErrorBanner(msg, details), False, False, 0)
+        self.error_box.show_all()
+        return False
+
+
+def main() -> int:
+    win = UpdatesWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

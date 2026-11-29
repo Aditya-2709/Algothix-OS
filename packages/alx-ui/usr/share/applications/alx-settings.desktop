@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Settings
+Comment=Configure Appearance, Display, Network, Users, Power, Performance, and Updates
+Exec=alx-settings
+Icon=alx-settings
+Terminal=false
+Categories=Settings;System;

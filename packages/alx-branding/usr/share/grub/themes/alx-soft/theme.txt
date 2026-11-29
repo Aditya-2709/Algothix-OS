@@ -1,0 +1,26 @@
+# ALX Soft v2.0 GRUB2 Theme (matches Stitch 02_boot_menu_grub)
+title-text: "ALGOTHIX OS // ALX LITE"
+title-color: "#3DDC97"
+desktop-color: "#0B0D10"
+terminal-border: "0"
+
++ boot_menu {
+    left = 20%
+    top = 30%
+    width = 60%
+    height = 45%
+    item_color = "#9AA4B2"
+    selected_item_color = "#ECEFF4"
+    item_height = 36
+    item_padding = 12
+    item_spacing = 6
+}
+
++ label {
+    left = 0
+    top = 86%
+    width = 100%
+    align = "center"
+    text = "Use Up/Down to select · Enter to boot · e to edit"
+    color = "#667085"
+}

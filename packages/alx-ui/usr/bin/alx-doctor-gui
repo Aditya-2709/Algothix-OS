@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""ALX Doctor — On-demand GTK3 system diagnostics GUI wrapping `alx-doctor --json`."""
+
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async  # noqa: E402
+from alx_ui import AlxCard, AlxErrorBanner, AlxListRow, AlxStatusChip, AlxWindow  # noqa: E402
+
+
+class DoctorWindow(AlxWindow):
+    def __init__(self) -> None:
+        super().__init__("ALX Doctor", width=720, height=520)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.summary_label = Gtk.Label(label="Loading diagnostics...", xalign=0)
+        self.summary_label.get_style_context().add_class("alx-mono")
+        self.run_btn = Gtk.Button(label="Run check")
+        self.run_btn.get_style_context().add_class("alx-btn-primary")
+        self.run_btn.connect("clicked", lambda *_: self.refresh())
+        header.pack_start(self.summary_label, True, True, 0)
+        header.pack_end(self.run_btn, False, False, 0)
+        self.content_area.pack_start(header, False, False, 0)
+
+        self.error_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.content_area.pack_start(self.error_box, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.rows_box = AlxCard(spacing=4)
+        scroll.add(self.rows_box)
+        self.content_area.pack_start(scroll, True, True, 0)
+
+        self.refresh()
+
+    def _clear(self, box: Gtk.Container) -> None:
+        for child in box.get_children():
+            box.remove(child)
+
+    def refresh(self) -> None:
+        self.run_btn.set_sensitive(False)
+        self.summary_label.set_text("Running alx-doctor --json...")
+        self._clear(self.error_box)
+        run_async(
+            backends.doctor_check,
+            on_done=lambda data: GLib.idle_add(self._render_data, data),
+            on_error=lambda err: GLib.idle_add(self._render_error, err),
+        )
+
+    def _render_error(self, err: Exception) -> bool:
+        self.run_btn.set_sensitive(True)
+        self.summary_label.set_text("Diagnostics unavailable")
+        msg = err.message if isinstance(err, AlxError) else str(err)
+        details = err.details if isinstance(err, AlxError) else ""
+        self.error_box.pack_start(AlxErrorBanner(msg, details), False, False, 0)
+        self.error_box.show_all()
+        return False
+
+    def _render_data(self, data: dict) -> bool:
+        self.run_btn.set_sensitive(True)
+        self._clear(self.rows_box)
+        checks = data.get("checks", [])
+        if isinstance(checks, list) and checks:
+            ok_c = sum(1 for c in checks if str(c.get("status", "")).upper() == "OK")
+            warn_c = sum(1 for c in checks if str(c.get("status", "")).upper() == "WARN")
+            fail_c = sum(1 for c in checks if str(c.get("status", "")).upper() not in ("OK", "WARN"))
+            self.summary_label.set_text(f"{ok_c} OK · {warn_c} WARN · {fail_c} FAIL")
+            for chk in checks:
+                name = str(chk.get("name", chk.get("check", "check")))
+                detail = str(chk.get("detail", chk.get("message", "")))
+                title = f"{name} — {detail}" if detail else name
+                chip = AlxStatusChip(str(chk.get("status", "WARN")))
+                self.rows_box.pack_start(AlxListRow(title, right_widget=chip), False, False, 0)
+        else:
+            overall = str(data.get("status", "UNKNOWN"))
+            self.summary_label.set_text(f"Status: {overall}")
+            for k, v in data.items():
+                lbl = Gtk.Label(label=str(v))
+                lbl.get_style_context().add_class("alx-mono")
+                self.rows_box.pack_start(AlxListRow(str(k), right_widget=lbl), False, False, 0)
+        self.rows_box.show_all()
+        return False
+
+
+def main() -> int:
+    win = DoctorWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

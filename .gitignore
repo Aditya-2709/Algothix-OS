@@ -35,3 +35,6 @@ packages/alx-base/debian/alx-base/
 *~
 *.swp
 .DS_Store
+
+__pycache__/
+*.pyc

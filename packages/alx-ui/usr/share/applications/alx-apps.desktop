@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ALX Apps
+Comment=Fullscreen application launcher grid and optional ALX tools
+Exec=alx-apps
+Icon=alx-apps
+Terminal=false
+Categories=System;Utility;
+NoDisplay=true

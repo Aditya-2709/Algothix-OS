@@ -13,6 +13,8 @@ A fast, lightweight, Debian 13 (`trixie`) Linux distribution for programming and
 - [User Guide](docs/USER_GUIDE.md) — Installing, Awesome WM keybindings, `alx-setup`, `alx-link`, `alx-doctor`, `alx-update`
 - [Admin Guide](docs/ADMIN_GUIDE.md) — Multi-user isolation, optional SSSD, Ansible fleet roles, `reprepro` repo, security baseline
 - [Change Log (CHANGE-001)](docs/CHANGE-001.md) — SDDM, Awesome WM, and ALX Link rewrite plan
+- [UI Integration Plan (CHANGE-004)](docs/UI-INTEGRATION.md) — Mapping of all 38 Stitch screens to real GTK3/SDDM/XFCE/Awesome backends
+- [Theming Guide](docs/THEMING.md) — Editing `theme/tokens.json` and regenerating CSS, rofi, dunst, and wallpapers
 - [Engineering Decisions](docs/DECISIONS.md) — Recorded PRD defaults, trade-offs, and rejected alternatives
 - [ALX Assistant Evaluation](docs/ASSISTANT-EVALUATION.md) — Upstream `EricTechPro/jarvis` audit, Debian `trixie`/X11 readiness, and QEMU benchmarks
 - [ALX Agent CLI Design](docs/ASSISTANT-CLI-DESIGN.md) — Lightweight 15–35 MB terminal agent design for `alx-profile-low`

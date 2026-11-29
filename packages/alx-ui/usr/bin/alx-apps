@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""ALX Apps — Fullscreen GTK3 paged app grid (6x4, 5x4 at 1024x768) with search, folders, and Optional alx-setup."""
+
+from __future__ import annotations
+
+import pathlib
+import subprocess
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from alx_core import AlxError, backends, run_async, run_privileged  # noqa: E402
+from alx_ui import AlxCard, AlxErrorBanner, AlxStatusChip, apply_theme, get_app_icon  # noqa: E402
+from alx_ui.apps_index import (  # noqa: E402
+    can_uninstall_package,
+    launch_app,
+    load_layout,
+    rank_apps,
+    resolve_owning_package,
+    save_layout,
+    scan_desktop_apps,
+)
+
+
+class AppsGridWindow(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(title="ALX Apps")
+        apply_theme()
+        self.set_decorated(False)
+        self.fullscreen()
+        self.get_style_context().add_class("alx-window")
+
+        screen = Gdk.Screen.get_default()
+        width = screen.get_width() if screen else 1366
+        self.cols = 5 if width <= 1024 else 6
+        self.rows = 4
+        self.per_page = self.cols * self.rows
+        self.page = 0
+
+        self.all_apps = scan_desktop_apps()
+        self.filtered = list(self.all_apps)
+        self.layout = load_layout()
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        root.set_margin_top(32)
+        root.set_margin_bottom(24)
+        root.set_margin_start(48)
+        root.set_margin_end(48)
+        self.add(root)
+
+        self.search = Gtk.SearchEntry()
+        self.search.set_placeholder_text("Search applications...")
+        self.search.set_size_request(420, 36)
+        self.search.set_halign(Gtk.Align.CENTER)
+        self.search.connect("search-changed", self._on_search)
+        root.pack_start(self.search, False, False, 0)
+
+        self.error_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        root.pack_start(self.error_box, False, False, 0)
+
+        self.grid = Gtk.Grid(column_spacing=16, row_spacing=16)
+        self.grid.set_halign(Gtk.Align.CENTER)
+        self.grid.set_valign(Gtk.Align.CENTER)
+        root.pack_start(self.grid, True, True, 0)
+
+        self.dots_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.dots_box.set_halign(Gtk.Align.CENTER)
+        root.pack_start(self.dots_box, False, False, 0)
+
+        self.optional_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.optional_box.set_halign(Gtk.Align.CENTER)
+        root.pack_end(self.optional_box, False, False, 0)
+
+        self.connect("key-press-event", self._on_key)
+        self._render_grid()
+        self._load_optional()
+
+    def _on_key(self, _win: Gtk.Window, event: Gdk.EventKey) -> bool:
+        if event.keyval == Gdk.KEY_Escape:
+            self.close()
+            return True
+        if event.keyval == Gdk.KEY_Return and self.filtered:
+            launch_app(self.filtered[0])
+            self.close()
+            return True
+        if event.keyval == Gdk.KEY_Right:
+            self._set_page(self.page + 1)
+            return True
+        if event.keyval == Gdk.KEY_Left:
+            self._set_page(self.page - 1)
+            return True
+        return False
+
+    def _on_search(self, entry: Gtk.SearchEntry) -> None:
+        self.filtered = rank_apps(self.all_apps, entry.get_text())
+        self.page = 0
+        self._render_grid()
+
+    def _set_page(self, idx: int) -> None:
+        total_pages = max(1, (len(self.filtered) + self.per_page - 1) // self.per_page)
+        self.page = max(0, min(total_pages - 1, idx))
+        self._render_grid()
+
+    def _render_grid(self) -> None:
+        for child in self.grid.get_children():
+            self.grid.remove(child)
+        for child in self.dots_box.get_children():
+            self.dots_box.remove(child)
+
+        start = self.page * self.per_page
+        slice_apps = self.filtered[start : start + self.per_page]
+        for idx, app in enumerate(slice_apps):
+            r, c = divmod(idx, self.cols)
+            btn = Gtk.Button()
+            btn.get_style_context().add_class("alx-card")
+            btn.set_size_request(132, 108)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            box.set_halign(Gtk.Align.CENTER)
+            box.set_valign(Gtk.Align.CENTER)
+            box.pack_start(get_app_icon(app["icon"], 40), False, False, 0)
+            lbl = Gtk.Label(label=app["name"])
+            lbl.set_ellipsize(3)  # PANGO_ELLIPSIZE_END
+            lbl.set_max_width_chars(14)
+            box.pack_start(lbl, False, False, 0)
+            btn.add(box)
+            btn.connect("clicked", lambda _b, a=app: (launch_app(a), self.close()))
+            btn.connect("button-press-event", self._on_app_context, app)
+            self.grid.attach(btn, c, r, 1, 1)
+
+        total_pages = max(1, (len(self.filtered) + self.per_page - 1) // self.per_page)
+        for p in range(total_pages):
+            dot = Gtk.Button(label="●" if p == self.page else "○")
+            dot.connect("clicked", lambda _b, idx=p: self._set_page(idx))
+            self.dots_box.pack_start(dot, False, False, 0)
+
+        self.grid.show_all()
+        self.dots_box.show_all()
+
+    def _on_app_context(self, _widget: Gtk.Widget, event: Gdk.EventButton, app: dict) -> bool:
+        if event.button != 3:
+            return False
+        menu = Gtk.Menu()
+        mi_open = Gtk.MenuItem(label="Open")
+        mi_open.connect("activate", lambda *_: (launch_app(app), self.close()))
+        menu.append(mi_open)
+
+        mi_pin = Gtk.MenuItem(label="Keep in Dock")
+        mi_pin.connect("activate", lambda *_: self._pin_to_dock(app))
+        menu.append(mi_pin)
+
+        mi_show = Gtk.MenuItem(label="Show in Files")
+        mi_show.connect("activate", lambda *_: subprocess.Popen(["pcmanfm", str(pathlib.Path(app["path"]).parent)], shell=False))
+        menu.append(mi_show)
+
+        pkg = resolve_owning_package(app["path"])
+        if pkg and can_uninstall_package(pkg):
+            mi_rm = Gtk.MenuItem(label=f"Uninstall ({pkg})...")
+            mi_rm.connect("activate", lambda *_: self._confirm_uninstall(pkg))
+            menu.append(mi_rm)
+
+        menu.show_all()
+        menu.popup_at_pointer(event)
+        return True
+
+    def _pin_to_dock(self, app: dict) -> None:
+        pinned = self.layout.setdefault("pinned", [])
+        if app["id"] not in pinned:
+            pinned.append(app["id"])
+            save_layout(self.layout)
+
+    def _confirm_uninstall(self, pkg: str) -> None:
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            flags=0,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.OK_CANCEL,
+            text=f"Uninstall package '{pkg}'?",
+        )
+        dlg.format_secondary_text("Administrator authorization via Polkit will be requested.")
+        resp = dlg.run()
+        dlg.destroy()
+        if resp == Gtk.ResponseType.OK:
+            run_async(
+                lambda: run_privileged(["/usr/bin/apt-get", "remove", "-y", pkg]),
+                on_error=lambda err: GLib.idle_add(self._show_error, err),
+            )
+
+    def _show_error(self, err: Exception) -> bool:
+        for child in self.error_box.get_children():
+            self.error_box.remove(child)
+        msg = err.message if isinstance(err, AlxError) else str(err)
+        details = err.details if isinstance(err, AlxError) else ""
+        self.error_box.pack_start(AlxErrorBanner(msg, details), False, False, 0)
+        self.error_box.show_all()
+        return False
+
+    def _load_optional(self) -> None:
+        run_async(
+            backends.setup_list_json,
+            on_done=lambda items: GLib.idle_add(self._render_optional, items),
+        )
+
+    def _render_optional(self, items: list[dict]) -> bool:
+        opt = [it for it in items if it.get("optional")]
+        if not opt:
+            return False
+        lbl = Gtk.Label(label="Optional (alx-setup):")
+        lbl.get_style_context().add_class("alx-mono")
+        self.optional_box.pack_start(lbl, False, False, 0)
+        for it in opt[:4]:
+            name = str(it["name"])
+            btn = Gtk.Button(label=f"+ {name} ({it.get('disk', '')})")
+            btn.get_style_context().add_class("alx-btn-secondary")
+            btn.connect(
+                "clicked",
+                lambda _b, n=name: run_async(
+                    lambda: backends.setup_apply(n),
+                    on_error=lambda err: GLib.idle_add(self._show_error, err),
+                ),
+            )
+            self.optional_box.pack_start(btn, False, False, 0)
+        self.optional_box.show_all()
+        return False
+
+
+def main() -> int:
+    win = AppsGridWindow()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

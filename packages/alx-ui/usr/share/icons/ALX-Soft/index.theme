@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=ALX-Soft
+Comment=Original 1.5px stroke icon theme for Algothix OS (ALX Soft v2.0)
+Inherits=Papirus-Dark,hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=24
+MinSize=16
+MaxSize=128
+Type=Scalable
+Context=Applications

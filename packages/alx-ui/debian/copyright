@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: alx-ui
+
+Files: *
+Copyright: 2026 Algothix OS Maintainers
+License: GPL-3.0+
+ On Debian systems, see /usr/share/common-licenses/GPL-3.
+
+Files: usr/share/fonts/alx-soft/Inter-*.otf
+Copyright: 2020 The Inter Project Authors
+License: OFL-1.1
+ Inter is licensed under the SIL Open Font License, Version 1.1.

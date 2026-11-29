@@ -1,0 +1,5 @@
+alx-ui (2.0.0) trixie; urgency=medium
+
+  * Initial CHANGE-004 ALX Soft GTK3 widget library, CSS, offline Inter fonts, and ALX-Soft SVG icon theme.
+
+ -- Algothix OS Maintainers <maintainers@algothix.org>  Sun, 29 Nov 2026 16:35:00 +0530

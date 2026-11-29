@@ -6,6 +6,7 @@ set -euo pipefail
 
 VERSION="1.2.0"
 DRY_RUN=0
+JSON_MODE=0
 REMOVE_MODE=0
 ASSUME_YES=0
 PROFILE=""
@@ -63,6 +64,25 @@ list_profiles() {
     printf '%-16s %-12s %-18s %s\n' "editor-vscodium" "~380 MB" "400-900 MB (HIGH)" "Optional upstream VSCodium (not preinstalled)"
     echo ""
     echo "* Measured QEMU numbers are recorded in docs/ASSISTANT-EVALUATION.md."
+}
+
+
+list_profiles_json() {
+    cat <<EOF
+[
+  {"name":"python","disk":"~110 MB","ram":"40-150 MB","optional":false,"summary":"Python 3, pip, venv, pytest"},
+  {"name":"node","disk":"~160 MB","ram":"80-300 MB","optional":false,"summary":"Node.js and npm"},
+  {"name":"go","disk":"~420 MB","ram":"100-350 MB","optional":false,"summary":"Go compiler and toolchain"},
+  {"name":"rust","disk":"~850 MB","ram":"300-900 MB","optional":false,"summary":"Rust compiler, Cargo, and rustfmt"},
+  {"name":"web","disk":"~175 MB","ram":"80-350 MB","optional":false,"summary":"Node.js, npm, sqlite3, curl, jq"},
+  {"name":"cpp","disk":"~520 MB","ram":"150-500 MB","optional":false,"summary":"GCC/Clang, clangd, CMake, Ninja, GDB, Valgrind"},
+  {"name":"java","disk":"~480 MB","ram":"250-700 MB","optional":false,"summary":"OpenJDK headless and Maven"},
+  {"name":"localsend","disk":"~85 MB","ram":"120-250 MB","optional":true,"summary":"LocalSend v${LOCALSEND_VERSION} LAN sharing (alx-profile-mid recommended)"},
+  {"name":"kdeconnect","disk":"~140 MB","ram":"60-140 MB","optional":true,"summary":"Minimal KDE Connect (LAN-only phone sync)"},
+  {"name":"assistant","disk":"~180-260 MB","ram":"220-550 MB","optional":true,"summary":"Optional ALX Assistant (cloud AI, needs internet + own API key; alx-profile-mid)"},
+  {"name":"editor-vscodium","disk":"~380 MB","ram":"400-900 MB","optional":true,"summary":"Optional upstream VSCodium (heavy RAM warning)"}
+]
+EOF
 }
 
 current_hw_profile() {
@@ -141,6 +161,10 @@ while [ "$#" -gt 0 ]; do
             DRY_RUN=1
             shift
             ;;
+        --json)
+            JSON_MODE=1
+            shift
+            ;;
         --remove)
             REMOVE_MODE=1
             shift
@@ -171,7 +195,11 @@ if [ -z "${PROFILE}" ]; then
 fi
 
 if [ "${PROFILE}" = "list" ]; then
-    list_profiles
+    if [ "${JSON_MODE}" -eq 1 ]; then
+        list_profiles_json
+    else
+        list_profiles
+    fi
     exit 0
 fi
 

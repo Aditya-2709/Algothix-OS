@@ -1,0 +1,28 @@
+# ALX Soft Floating Dock (tint2) — compositor-safe, ~6-10 MB RAM
+# Matches Stitch 04_desktop_* & 18i_dock_states_alx_apps (44px icons, 8px padding, 8px bottom margin, 16px radius)
+
+rounded = 16
+border_width = 1
+background_color = #1B1F25 100
+border_color = #2C323B 100
+
+panel_items = L
+panel_size = 0 60
+panel_margin = 0 8
+panel_padding = 8 8 8
+panel_background_id = 1
+panel_position = bottom center horizontal
+panel_layer = top
+panel_window_name = alx-dock
+autohide = 0
+
+launcher_padding = 4 4 8
+launcher_background_id = 0
+launcher_icon_size = 44
+launcher_icon_theme = ALX-Soft
+launcher_tooltip = 1
+launcher_item_app = /usr/share/applications/alx-apps.desktop
+launcher_item_app = /usr/share/applications/alx-terminal.desktop
+launcher_item_app = /usr/share/applications/pcmanfm.desktop
+launcher_item_app = /usr/share/applications/brave-browser.desktop
+launcher_item_app = /usr/share/applications/code.desktop

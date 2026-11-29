@@ -1,0 +1,16 @@
+usr/bin/alx-theme usr/bin
+usr/bin/alx-panel-status usr/bin
+usr/bin/alx-lock usr/bin
+usr/bin/alx-doctor-gui usr/bin
+usr/bin/alx-setup-gui usr/bin
+usr/bin/alx-link-gui usr/bin
+usr/bin/alx-updates-gui usr/bin
+usr/bin/alx-welcome-gui usr/bin
+usr/bin/alx-settings usr/bin
+usr/bin/alx-control-center usr/bin
+usr/bin/alx-apps usr/bin
+usr/lib/python3/dist-packages/alx_ui usr/lib/python3/dist-packages
+usr/share/alx-ui usr/share
+usr/share/applications usr/share
+usr/share/fonts/alx-soft usr/share/fonts
+usr/share/icons/ALX-Soft usr/share/icons

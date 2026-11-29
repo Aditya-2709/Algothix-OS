@@ -1,0 +1,20 @@
+Source: alx-ui
+Section: python
+Priority: optional
+Maintainer: Algothix OS Maintainers <maintainers@algothix.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: alx-ui
+Architecture: all
+Depends: ${misc:Depends},
+         alx-core,
+         fonts-jetbrains-mono,
+         gir1.2-gtk-3.0,
+         python3,
+         python3-gi
+Description: Shared ALX Soft GTK3 widget library, CSS, fonts, and icon theme
+ Provides the alx_ui Python 3 / GTK3 widget library, generated dark and light
+ ALX Soft CSS stylesheets, offline Inter (400/600) fonts, and the original
+ ALX-Soft 1.5px SVG icon theme.
