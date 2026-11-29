@@ -89,7 +89,10 @@ awful.layout.layouts = {
 -- Resolve real icon files from Papirus-Dark / pixmaps / ALX branding
 local function find_icon(names)
     local dirs = {
+        "/usr/share/icons/ALX-Soft/scalable/apps/",
         "/usr/share/icons/Papirus-Dark/32x32/apps/",
+        "/usr/share/icons/Papirus/32x32/apps/",
+        "/usr/share/icons/hicolor/scalable/apps/",
         "/usr/share/icons/Papirus-Dark/48x48/apps/",
         "/usr/share/icons/Papirus-Dark/32x32/actions/",
         "/usr/share/icons/Papirus-Dark/24x24/actions/",
@@ -466,23 +469,6 @@ local tasklist_buttons = gears.table.join(
     end)
 )
 
-awful.screen.connect_for_each_screen(function(s)
-    set_wallpaper(s)
-
-    awful.tag({ "1:term", "2:code", "3:web", "4:ops", "5:misc" }, s, awful.layout.layouts[1])
-
-    s.mytaglist = awful.widget.taglist({
-        screen = s,
-        filter = awful.widget.taglist.filter.all,
-        buttons = taglist_buttons,
-    })
-
-    s.mytasklist = awful.widget.tasklist({
-        screen = s,
-        filter = awful.widget.tasklist.filter.currenttags,
-        buttons = tasklist_buttons,
-    })
-
 -- Optional ALX Assistant status widget (shown only if alx-assistant is installed; 5s poll)
 local assistant_widget = wibox.widget.textbox("")
 local function read_assistant_hotkeys()
@@ -527,6 +513,24 @@ local function update_assistant_widget()
 end
 update_assistant_widget()
 gears.timer({ timeout = 5, autostart = true, callback = update_assistant_widget })
+
+
+awful.screen.connect_for_each_screen(function(s)
+    set_wallpaper(s)
+
+    awful.tag({ "1:term", "2:code", "3:web", "4:ops", "5:misc" }, s, awful.layout.layouts[1])
+
+    s.mytaglist = awful.widget.taglist({
+        screen = s,
+        filter = awful.widget.taglist.filter.all,
+        buttons = taglist_buttons,
+    })
+
+    s.mytasklist = awful.widget.tasklist({
+        screen = s,
+        filter = awful.widget.tasklist.filter.currenttags,
+        buttons = tasklist_buttons,
+    })
 
     -- 28px top bar
     s.mywibox = awful.wibar({
@@ -583,7 +587,7 @@ gears.timer({ timeout = 5, autostart = true, callback = update_assistant_widget 
         expand = "none",
         {
             {
-                dock_button("ALX", { "/usr/share/alx/logo.svg" }, toggle_start_menu, true),
+                dock_button("ALX", { "alx-apps", "/usr/share/alx/logo.svg" }, toggle_start_menu, true),
                 left = 8,
                 top = 4,
                 bottom = 4,
@@ -595,12 +599,12 @@ gears.timer({ timeout = 5, autostart = true, callback = update_assistant_widget 
             {
                 layout = wibox.layout.fixed.horizontal,
                 spacing = 8,
-                dock_button("Terminal", { "utilities-terminal", "terminal" }, terminal, false),
-                dock_button("Brave", { "brave-browser", "web-browser" }, "brave-browser", false),
-                dock_button("VS Code", { "vscode", "visual-studio-code", "code" }, "code", false),
-                dock_button("Files", { "system-file-manager", "pcmanfm" }, "pcmanfm", false),
-                dock_button("Install ALX", { "/usr/share/alx/logo.svg", "system-software-install" }, "/usr/sbin/alx-calamares-launch", false),
-                dock_button("Help", { "help-browser", "dialog-information" }, "alx-cheatsheet", false),
+                dock_button("Terminal", { "alx-terminal", "utilities-terminal", "terminal" }, terminal, false),
+                dock_button("Brave", { "brave-browser", "alx-browser", "web-browser" }, "brave-browser", false),
+                dock_button("VS Code", { "vscode", "visual-studio-code", "code", "alx-editor" }, "code", false),
+                dock_button("Files", { "alx-files", "system-file-manager", "pcmanfm" }, "pcmanfm", false),
+                dock_button("Install ALX", { "alx-setup", "/usr/share/alx/logo.svg", "system-software-install" }, "/usr/sbin/alx-calamares-launch", false),
+                dock_button("Help", { "alx-doctor", "help-browser", "dialog-information" }, "alx-cheatsheet", false),
             },
             top = 4,
             bottom = 4,
@@ -608,7 +612,7 @@ gears.timer({ timeout = 5, autostart = true, callback = update_assistant_widget 
         },
         {
             {
-                dock_button("Apps", { "view-app-grid", "applications-other" }, "rofi -show drun", false),
+                dock_button("Apps", { "alx-apps", "view-app-grid", "applications-other" }, "rofi -show drun", false),
                 right = 8,
                 top = 4,
                 bottom = 4,
